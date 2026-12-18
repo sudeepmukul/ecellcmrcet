@@ -1,0 +1,204 @@
+import { events, team, photos } from "./data.js";
+import { shelf, setupShelf, openEvent } from "./shelf.js";
+const $ = (s) => document.querySelector(s);
+const main = $("main"),
+  nav = $("nav"),
+  menu = $("#menu"),
+  dialog = $("dialog");
+const star =
+  '<svg class="star" viewBox="0 0 40 40" aria-hidden="true">' +
+  Array.from(
+    { length: 6 },
+    (_, i) =>
+      '<path stroke="currentColor" stroke-width="5" d="M20 0V40" transform="rotate(' +
+      i * 30 +
+      ' 20 20)"/>',
+  ).join("") +
+  "</svg>";
+const arrow =
+  '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg>';
+const label = (t) => `<div class="label">${star}${t}</div>`;
+const title = (t) => `<h1>${t}<span>.</span></h1>`;
+const vision = `<section class="wrap pair"><article>${label("01 / Direction")}<h2>Our Vision</h2><p>A campus where any student with a promising idea can find teammates, tools and the confidence to start a company.</p></article><article>${label("02 / Purpose")}<h2>Our Mission</h2><p>Give students a place to build and test prototypes, learn from founders and pitch ideas to people who can help them grow.</p></article></section>`;
+const photo = (i) =>
+  `<button class="photo" data-photo="${i}"><img src="media/${i + 1}.webp" alt="${photos[i]}" loading="lazy"><b>${photos[i]}${arrow}</b></button>`;
+const past = [2, 5, 4, 3].map(photo).join("");
+const home = () => `<section class="hero">
+<img class="launch" fetchpriority="high" src="media/launch.webp" alt="Screen-printed space shuttle taking off">
+<div class="intro">${label("Innovation & Entrepreneurship")}
+<h1>E-Cell<br>CMRCET<span>.</span></h1>
+<p>The Entrepreneurship Cell of CMR College of Engineering & Technology, Hyderabad.</p>
+<div class="actions"><button class="btn hot" id="register">Register for upcoming event ${arrow}</button><a class="btn" href="#contact">Contact E-Cell CMRCET ${arrow}</a></div></div>
+<a class="down" href="#work"><i>↓</i> Scroll to explore</a></section>
+<div class="strip" aria-hidden="true">${Array(4)
+  .fill(
+    ["Ideate", "Innovate", "Incubate", "Launch"].map((x) => star + x).join(""),
+  )
+  .join("")}</div>
+<section class="work" id="work"><div class="pin"><div class="words">${[1, 2, 3].map((i) => `<strong aria-hidden="${i !== 2}">What we do</strong>`).join("")}</div>
+<div class="story"><p>We bring students together to explore business ideas, build prototypes in the IDEA Lab and pitch to founders and mentors.</p><div class="stats"><div>1000<span>+</span><small>Students Engaged</small></div><div>10<span>+</span><small>Events Hosted</small></div></div><a class="btn" href="#about">About E-Cell ${arrow}</a></div></div></section>
+<section class="show"><div class="pin"><h2>${[..."Past events"].map((c) => `<i>${c === " " ? "&nbsp;" : c}</i>`).join("")}</h2><div class="rail">${past}</div><a class="btn hot" href="#events">Explore events ${arrow}</a></div></section>${vision}`;
+const about =
+  () => `<section class="wrap page">${label("About E-Cell")}${title("Who are we?")}<p class="lead">We’re CMRCET’s student entrepreneurship community. We connect students across departments with the Centre for Innovation and Entrepreneurship (CIE).</p>
+<div class="rows">${[
+    [
+      "Our objectives",
+      "Help first-time founders identify a real problem, talk to potential users and test whether their idea can become a business.",
+    ],
+    [
+      "AICTE IDEA Lab",
+      "Prototype with 3D printers, laser cutters, PCB milling equipment and IoT testing benches. Contact us to plan a first visit.",
+    ],
+    [
+      "Facilities & incubation",
+      "Through the CIE, student teams can explore faculty mentorship, product validation and the MSME Business Incubator.",
+    ],
+    [
+      "What’s next",
+      "We’re bringing founders to campus for Stories of Enterprise 2 and giving new teams a place to experiment at VibeIdeation and Reverse Hackathon.",
+    ],
+  ]
+    .map(([a, b]) => `<article><h3>${a}</h3><p>${b}</p></article>`)
+    .join(
+      "",
+    )}</div><a class="btn hot" href="https://cmrcet.ac.in/page/about-cie">Explore CIE ${arrow}</a></section>${vision}`;
+const icons = {
+  linkedin:
+    '<rect x="2" y="2" width="20" height="20" rx="3"/><path d="M7 10v8m4 0v-8m0 4c0-5 6-5 6 0v4M7 6v2"/>',
+  github:
+    '<path d="M9 22v-4c-4 1-4-2-6-2m12 6v-4q0-1-.7-2C22 15 22 9 19 6q.5-2 0-4l-4 2q-3-1-6 0L5 2q-.5 2 0 4C2 9 2 15 9.7 16L9 18"/>',
+  instagram:
+    '<rect x="2" y="2" width="20" height="20" rx="6"/><circle cx="12" cy="12" r="4.5"/><circle cx="18" cy="6" r=".6"/>',
+};
+const card = (
+  m,
+  i,
+) => `<article class="person" style="--tone:${events[i % 5].color}"><div class="flip">
+<button class="face" aria-label="Show ${m.name} profiles">${
+  m.photo
+    ? `<img alt="" src="${m.photo}">`
+    : `<div class="portrait">${star}<strong>${m.name
+        .split(" ")
+        .slice(0, 2)
+        .map((x) => x[0])
+        .join("")}</strong></div>`
+}
+<b>${m.name}</b>${m.role}<i>↻</i></button>
+<div class="face back" inert><button aria-label="Return to portrait">↻</button><h3>${m.name}</h3>${m.role}<div class="social">${Object.entries(
+  icons,
+)
+  .map(
+    ([key, svg]) =>
+      `<a ${m[key] ? 'href="' + m[key] + '"' : 'aria-disabled="true"'} aria-label="${key}" title="${key}${m[key] ? "" : " unavailable"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${svg}</svg></a>`,
+  )
+  .join(
+    "",
+  )}</div><small>Dimmed profiles are unavailable</small></div></div></article>`;
+const pages = {
+  home,
+  about,
+  council: () =>
+    `<section class="wrap page">${label("I&E Board / 2026")}${title("Council")}<div class="team">${team.map(card).join("")}</div></section>`,
+  events: () =>
+    shelf +
+    `<section class="wrap"><h2>Past events<span>.</span></h2><div class="gallery">${past}</div></section>`,
+  gallery: () =>
+    `<section class="wrap page">${label("On campus")}${title("Gallery")}<div class="gallery">${photos.map((_, i) => photo(i)).join("")}</div></section>`,
+  head: () =>
+    `<section class="wrap page advisor"><img src="media/0.webp" alt="Dr. B. Premalatha"><article>${label("Faculty Advisor / Head of CIE")}<h2>Dr. B. Premalatha</h2><p>Professor of Electronics & Communication Engineering and Head of the Centre for Innovation and Entrepreneurship at CMRCET.</p><p>With over 20 years in teaching, research and academic leadership, Dr. Premalatha guides student innovators through hackathons, startup development and patent applications. Her research spans antenna systems, microwave engineering and low-power VLSI.</p><div class="actions"><a class="btn hot" href="https://cmrcet.ac.in/page/head-cie">Faculty profile ${arrow}</a><a class="btn" href="mailto:cie@cmrcet.ac.in">cie@cmrcet.ac.in</a></div></article></section>`,
+  contact:
+    () => `<section class="wrap page">${label("Contact E-Cell CMRCET")}${title("Get in touch")}<p class="lead">Have an idea, a partnership in mind or a question about an event? Reach out to the I&E board.</p>
+<div class="rows"><a href="mailto:ecell@cmrcet.ac.in">ecell@cmrcet.ac.in ${arrow}</a><a href="https://www.linkedin.com/company/e-cell-cmrcet">LinkedIn ${arrow}</a><a href="https://www.instagram.com/explore/search/keyword/?q=ecell%20cmrcet">Instagram <small>Search E-Cell CMRCET</small>${arrow}</a></div>
+<p>CMR College of Engineering & Technology<br>Kandlakoya, Medchal Road, Hyderabad, Telangana 501401</p></section>`,
+};
+function toggle(open) {
+  nav.classList.toggle("visible", open);
+  menu.setAttribute("aria-expanded", open);
+  menu.textContent = open ? "×" : "☰";
+}
+menu.onclick = () => toggle(!nav.classList.contains("visible"));
+$("header").onclick = (e) => {
+  const link = e.target.closest("a");
+  if (!link) return;
+  toggle(false);
+  if (link.hash === location.hash) window.scrollTo(0, 0);
+};
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") toggle(false);
+});
+function render() {
+  const hash = location.hash.slice(1);
+  const page = Object.hasOwn(pages, hash) ? hash : "home";
+  dialog.close();
+  document.title = page[0].toUpperCase() + page.slice(1) + " | E-Cell CMRCET";
+  nav.innerHTML = Object.keys(pages)
+    .map(
+      (k) =>
+        `<a href="#${k}" ${page === k ? 'aria-current="page"' : ""}>${k}</a>`,
+    )
+    .join("");
+  main.innerHTML = pages[page]();
+  if (page === "events") setupShelf();
+  if (page === "home") $("#register").onclick = () => openEvent(0, null, true);
+  if (hash === "work") $("#work").scrollIntoView();
+  else window.scrollTo(0, 0);
+  motion();
+}
+main.addEventListener("click", (e) => {
+  const p = e.target.closest("[data-photo]");
+  if (p) {
+    const n = +p.dataset.photo;
+    dialog.className = "lightbox";
+    dialog.innerHTML = `<button class="close" aria-label="Close">×</button><img src="media/${n + 1}.webp" alt=""><h3 id="detail">${photos[n]}</h3>`;
+    dialog.showModal();
+    $(".close").onclick = () => dialog.close();
+  }
+  const f = e.target.closest(".person button")?.closest(".flip");
+  if (f) {
+    const active = f.classList.toggle("turned");
+    f.firstElementChild.inert = active;
+    f.lastElementChild.inert = !active;
+    f.querySelector(active ? ".back button" : ".face").focus({
+      preventScroll: true,
+    });
+  }
+});
+const clamp = (x) => Math.max(0, Math.min(1, x));
+function motion() {
+  if (!$(".work") || matchMedia("(prefers-reduced-motion:reduce)").matches)
+    return;
+  const h = innerHeight;
+  const w = $(".work").getBoundingClientRect(),
+    s = $(".show").getBoundingClientRect();
+  if (w.top < h && w.bottom >= 0) {
+    const t = clamp(-w.top / (w.height - h));
+    document.querySelectorAll(".words strong").forEach((el, i) => {
+      el.style.transform = `translate(${(i === 1 ? -1 : 1) * clamp(w.top / h) * 100}%,${(1 - i) * clamp(t * 3.6) * 100}%) scale(${1 - 0.62 * clamp((t - 0.28) * 4)})`;
+    });
+    $(".words").style.transform =
+      "translateY(" + -25 * clamp((t - 0.28) * 4) + "svh)";
+    $(".story").style.clipPath =
+      "inset(0 0 " + (100 - 100 * clamp((t - 0.4) * 3.2)) + "% 0)";
+  }
+  if (s.top < h && s.bottom >= 0) {
+    const t = clamp(-s.top / (s.height - h)),
+      rail = $(".rail");
+    rail.style.transform =
+      "translateX(" +
+      (innerWidth * 0.5 -
+        rail.children[0].offsetWidth / 2 -
+        (rail.scrollWidth - rail.children[0].offsetWidth) * t) +
+      "px)";
+    document
+      .querySelectorAll(".show i")
+      .forEach(
+        (el, i) =>
+          (el.style.transform =
+            "translateY(" + (i % 2 ? 1 : -1) * clamp(s.top / h) * 45 + "vh)"),
+      );
+  }
+}
+window.addEventListener("hashchange", render);
+window.addEventListener("scroll", motion, { passive: true });
+window.addEventListener("resize", motion);
+render();
