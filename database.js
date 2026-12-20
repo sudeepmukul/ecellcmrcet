@@ -2,11 +2,11 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { get, put, BlobPreconditionFailedError } from "@vercel/blob";
+import { get, head, put, BlobPreconditionFailedError } from "@vercel/blob";
 import { events, team, photos } from "./public/data.js";
 
 const path = "database/ecell.sqlite";
-const read = (key) => get(key, { access: "private", useCache: false });
+const read = (key) => get(key, { access: "private", useCache: false,headers:{"Accept-Encoding":"identity"} });
 export const cloud =
   Boolean(process.env.VERCEL || process.env.BLOB_READ_WRITE_TOKEN) &&
   !process.env.DB_FILE;
@@ -115,15 +115,26 @@ export async function database(operation) {
       }
       if (cloud && (!source || changed)) {
         try {
+          let etag;
+          if (source) {
+            const metadata = await head(path);
+            const normalize = value => value?.replace(/^W\//,"").replaceAll('"',"");
+            if (!metadata.etag || normalize(metadata.etag)!==normalize(source.blob.etag)) {
+              if(attempt===0)console.warn("Snapshot version mismatch",metadata.etag?.length,source.blob.etag?.length);
+              continue;
+            }
+            etag=metadata.etag;
+          }
           await put(path, readFileSync(file), {
             access: "private",
             contentType: "application/octet-stream",
             addRandomSuffix: false,
             ...(source
-              ? { allowOverwrite: true, ifMatch: source.blob.etag }
+              ? { allowOverwrite: true, ifMatch: etag }
               : {}),
           });
         } catch (err) {
+          if(attempt===0)console.warn("Snapshot update failed",err.name,err.code,err instanceof BlobPreconditionFailedError,!!source);
           if (
             err instanceof BlobPreconditionFailedError ||
             (!source && (await read(path)))
