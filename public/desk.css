@@ -1,0 +1,58 @@
+nav a[href="#founders-desk"] { text-transform: none; white-space: nowrap; }
+.desk h1 { font-size: clamp(36px, 8.6vw, 144px); margin-top: 0; }
+.desk-links, .desk-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.desk-links { border-bottom: 1px solid #1c1b1940; padding-bottom: 24px; }
+.desk-links a {
+  font-weight: 750;
+  padding: 12px 20px;
+  border-radius: 30px;
+  background: #1c1b190d;
+}
+.desk-links a[aria-current] { background: var(--orange); }
+.desk-links a:hover { background: var(--ink); color: white; }
+.desk-heading { justify-content: space-between; margin: 36px 0 24px; }
+.desk h2 { font-size: clamp(30px, 3.7vw, 68px); margin: 0; }
+.desk-heading a, .desk summary, .desk strong { font-weight: 800; }
+.desk p { max-width: 60ch; }
+.desk p a, .desk p button { text-decoration: underline; }
+.desk-news, .desk-resources { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 2vw; }
+.desk-news a, .desk-resources a, .desk summary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.desk-news img { width: 100%; aspect-ratio: 1.75; object-fit: cover; border-radius: 12px; }
+.desk small { font-size: 14px; color: #625b51; font-weight: 650; }
+.desk strong { font-size: clamp(22px, 1.85vw, 36px); letter-spacing: -.035em; line-height: 1.12; }
+.desk a:hover strong, .desk summary:hover strong { text-decoration: underline; text-decoration-color: var(--orange); text-underline-offset: 4px; }
+.desk-resources { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6vw; margin-top: 42px; }
+.desk-resources h2 { margin-bottom: 26px; }
+.desk-resources a, .desk details { border-top: 1px solid #1c1b1938; padding: 24px 0; }
+.desk-resources p { font-size: 18px; }
+.desk-resources strong::after, .desk-news strong::after { content: " ↗"; color: #d84100; }
+.desk details p { margin: 1em 0; }
+.desk summary strong::after { content: " +"; color: #d84100; }
+.desk details[open] strong::after { content: " −"; }
+@media (min-width: 741px) and (max-width: 980px) {
+  header { width: 96%; padding: 0 18px; }
+  nav { margin-left: 3%; }
+  nav a { font-size: 14px; }
+}
+@media (max-width: 900px) {
+  .desk-news { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 740px) {
+  nav.visible { grid-template-columns: 1.3fr 1fr; }
+  nav a { font-size: clamp(15px, 4.2vw, 18px); }
+  .desk-links { gap: 7px; padding-bottom: 18px; }
+  .desk-links a { padding: 11px 13px; font-size: 14px; }
+  .desk-news, .desk-resources { grid-template-columns: minmax(0, 1fr); }
+  .desk-heading { margin: 26px 0 22px; }
+}

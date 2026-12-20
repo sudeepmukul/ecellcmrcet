@@ -2,6 +2,7 @@ import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import { validateRegistration } from "./registration.js";
+import news from "./api/news.js";
 
 const db = new DatabaseSync(process.env.DB_FILE || "registrations.sqlite");
 db.exec(
@@ -27,6 +28,7 @@ http
       res.end(body);
     };
     const path = req.url.split("?")[0];
+    if (path === "/api/news") return news(req, res);
     if (path === "/api/register" && req.method === "POST") {
       if (req.headers["content-type"] !== "application/json") return send(415);
       let body = "";

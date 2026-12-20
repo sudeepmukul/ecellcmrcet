@@ -1,5 +1,6 @@
 import { events, team, photos } from "./data.js";
 import { shelf, setupShelf, openEvent } from "./shelf.js";
+import { desk, setupDesk } from "./desk.js";
 const $ = (s) => document.querySelector(s);
 const main = $("main"),
   nav = $("nav"),
@@ -102,6 +103,7 @@ const pages = {
   events: () =>
     shelf +
     `<section class="wrap"><h2>Past events<span>.</span></h2><div class="gallery">${past}</div></section>`,
+  "founders-desk": desk,
   gallery: () =>
     `<section class="wrap page">${label("On campus")}${title("Gallery")}<div class="gallery">${photos.map((_, i) => photo(i)).join("")}</div></section>`,
   head: () =>
@@ -128,16 +130,18 @@ document.addEventListener("keydown", (e) => {
 });
 function render() {
   const hash = location.hash.slice(1);
-  const page = Object.hasOwn(pages, hash) ? hash : "home";
+  const route = hash.startsWith("founders-desk/") ? "founders-desk" : hash;
+  const page = Object.hasOwn(pages, route) ? route : "home";
   dialog.close();
   document.title = page[0].toUpperCase() + page.slice(1) + " | E-Cell CMRCET";
   nav.innerHTML = Object.keys(pages)
     .map(
       (k) =>
-        `<a href="#${k}" ${page === k ? 'aria-current="page"' : ""}>${k}</a>`,
+        `<a href="#${k}" ${page === k ? 'aria-current="page"' : ""}>${k === "founders-desk" ? "Founder’s Desk" : k}</a>`,
     )
     .join("");
   main.innerHTML = pages[page]();
+  if (page === "founders-desk") setupDesk();
   if (page === "events") setupShelf();
   if (page === "home") $("#register").onclick = () => openEvent(0, null, true);
   if (hash === "work") $("#work").scrollIntoView();
