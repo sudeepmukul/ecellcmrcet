@@ -1,4 +1,5 @@
 import { events } from "./data.js";
+import { question } from "./forms.js";
 const $ = (s) => document.querySelector(s);
 const modal = $("dialog");
 const reduced = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -13,7 +14,7 @@ const art = (i) =>
         `<ellipse cx="100" cy="80" rx="90" ry="30" transform="rotate(${j * 12} 100 80)"/>`,
         `<path d="M0 ${j * 6 + 60}L100 ${j * 6 + 10}V${j * 6 + 70}L200 ${j * 6 + 20}"/>`,
         `<circle cx="${30 + 10 * j}" cy="${80 + Math.sin(j * 0.45) * 40}" r="30"/>`,
-      ][i],
+      ][i % 5],
   ).join("")}</svg>`;
 const cover = (i) =>
   `<div class="cover" style="--color:${events[i].color}"><small>CMRCET &nbsp; / &nbsp; I&E &nbsp; &nbsp; VOL. 0${i + 1}</small><strong>${events[i].title.replace(" of ", " of<br>")}</strong>${art(i)}<small>${events[i].type} &nbsp; ↗</small></div>`;
@@ -55,24 +56,26 @@ export function setupShelf() {
       el.tabIndex = d ? -1 : 0;
     }
     $("#caption").innerHTML =
-      `<small>0${i + 1} / 05 &nbsp; · &nbsp; ${events[i].type}</small><h3>${events[i].title}</h3>`;
+      `<small>${i + 1} / ${events.length} &nbsp; · &nbsp; ${events[i].type}</small><h3>${events[i].title}</h3>`;
     if (!reduced())
       $("#caption").animate({ transform: ["translateY(30%)", "none"] }, 350);
   }
   const open = () => openEvent(index(current), $(".active"));
-  row.parentElement.querySelectorAll(".controls button").forEach((button, i) => {
-    const step = () => select(current + (i ? 1 : -1));
-    let tapped = -Infinity;
-    button.onpointerup = (e) => {
-      if (e.pointerType !== "touch" || !e.isPrimary) return;
-      if (document.elementFromPoint(e.clientX, e.clientY) !== button) return;
-      tapped = performance.now();
-      step();
-    };
-    button.onclick = (e) => {
-      if (!e.detail || performance.now() - tapped > 500) step();
-    };
-  });
+  row.parentElement
+    .querySelectorAll(".controls button")
+    .forEach((button, i) => {
+      const step = () => select(current + (i ? 1 : -1));
+      let tapped = -Infinity;
+      button.onpointerup = (e) => {
+        if (e.pointerType !== "touch" || !e.isPrimary) return;
+        if (document.elementFromPoint(e.clientX, e.clientY) !== button) return;
+        tapped = performance.now();
+        step();
+      };
+      button.onclick = (e) => {
+        if (!e.detail || performance.now() - tapped > 500) step();
+      };
+    });
   $("#open").onclick = open;
   row.parentElement.onkeydown = (e) => {
     if (e.key === "Enter" && e.target === row.parentElement) {
@@ -156,6 +159,7 @@ export function openEvent(i, book, direct = false) {
   <label>Full name<input required minlength="2" maxlength="100" name="name" autocomplete="name"></label>
   <label>Email<input required type="email" maxlength="150" name="email" autocomplete="email"></label>
   <label>Roll number<input required pattern="[A-Za-z0-9\\-]{3,25}" name="roll" maxlength="25"></label>
+  ${event.fields.map(question).join("")}
   <small>We store these details for event registration.</small>
   <button class="btn hot">Confirm registration ↗</button><b role="status"></b></form>`;
     if (direct)
@@ -163,7 +167,8 @@ export function openEvent(i, book, direct = false) {
         const values = new FormData(box.querySelector("form"));
         openEvent(+e.target.value, null, true);
         for (const [key, val] of values)
-          $("form").elements.namedItem(key).value = val;
+          if (["name", "email", "roll"].includes(key))
+            $("form").elements.namedItem(key).value = val;
       };
     else box.querySelector("input").focus();
     box.querySelector("form").onsubmit = async (e) => {
@@ -176,7 +181,11 @@ export function openEvent(i, book, direct = false) {
         const r = await fetch("/api/register", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...data, event: event.id }),
+          body: JSON.stringify({
+            ...data,
+            event: event.id,
+            version: event.version,
+          }),
         });
         if (r.status === 201)
           box.innerHTML =
@@ -185,9 +194,11 @@ export function openEvent(i, book, direct = false) {
           status.textContent =
             r.status === 409
               ? "This email or roll number is already registered for this event."
-              : r.status === 400
-                ? "Check your name, email and roll number."
-                : "Could not save. Please try again.";
+              : r.status === 412
+                ? "The form changed. Refresh to load the latest questions."
+                : r.status === 400
+                  ? "Check your name, email and roll number."
+                  : "Could not save. Please try again.";
       } catch {
         status.textContent = "Unable to connect. Please try again.";
       } finally {

@@ -11,7 +11,8 @@
     "node": ">=22.14"
   },
   "dependencies": {
-    "@vercel/blob": "^2.9.0"
+    "@vercel/blob": "^2.9.0",
+    "write-excel-file": "^4.1.21"
   },
   "overrides": {
     "zod": "4.6.6"

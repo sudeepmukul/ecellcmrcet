@@ -37,7 +37,7 @@ nav a[href="#founders-desk"] { text-transform: none; white-space: nowrap; }
 .desk-resources a, .desk details { border-top: 1px solid #1c1b1938; padding: 24px 0; }
 .desk-resources p { font-size: 18px; }
 .desk-resources strong::after, .desk-news strong::after { content: " ↗"; color: #d84100; }
-.desk details p { margin: 1em 0; }
+.desk details p { margin: 1em 0; white-space: pre-line; overflow-wrap: anywhere; }
 .desk summary strong::after { content: " +"; color: #d84100; }
 .desk details[open] strong::after { content: " −"; }
 @media (min-width: 741px) and (max-width: 980px) {

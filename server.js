@@ -1,17 +1,8 @@
 import http from "node:http";
 import { readFile } from "node:fs/promises";
-import { DatabaseSync } from "node:sqlite";
-import { validateRegistration } from "./registration.js";
+import admin from "./api/admin.js";
+import register from "./api/register.js";
 import news from "./api/news.js";
-
-const db = new DatabaseSync(process.env.DB_FILE || "registrations.sqlite");
-db.exec(
-  "CREATE TABLE IF NOT EXISTS registrations (event TEXT, name TEXT, email TEXT, roll TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(event,email), UNIQUE(event,roll))",
-);
-const save = () =>
-  db.prepare(
-    "INSERT OR IGNORE INTO registrations(event,name,email,roll) VALUES(?,?,?,?)",
-  );
 const mime = {
   html: "text/html",
   css: "text/css",
@@ -29,27 +20,21 @@ http
     };
     const path = req.url.split("?")[0];
     if (path === "/api/news") return news(req, res);
-    if (path === "/api/register" && req.method === "POST") {
-      if (req.headers["content-type"] !== "application/json") return send(415);
-      let body = "";
-      try {
+    if (path === "/api/register" || path === "/api/admin") {
+      if (req.method === "POST") {
+        let body = "";
         req.setEncoding("utf8");
-        for await (const chunk of req) {
-          body += chunk;
-          if (body.length > 4096) return send(413);
+        try {
+          for await (const chunk of req) {
+            body += chunk;
+            if (body.length > 150000) return send(413);
+          }
+          req.body = JSON.parse(body);
+        } catch {
+          return send(400);
         }
-        const registration = validateRegistration(JSON.parse(body));
-        if (!registration) return send(400);
-        const { event, name, email, roll } = registration;
-        return send(
-          save().run(event, name, email, roll).changes
-            ? 201
-            : 409,
-        );
-      } catch (e) {
-        console.error(e.code, e.message);
-        return send(e instanceof SyntaxError ? 400 : 500);
       }
+      return path === "/api/admin" ? admin(req, res) : register(req, res);
     }
     const file = path === "/" ? "/index.html" : path;
     if (!/^\/(media\/)?[\w-]+\.\w+$/.test(file)) return send(404);

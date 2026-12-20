@@ -1,6 +1,8 @@
 import { events, team, photos } from "./data.js";
 import { shelf, setupShelf, openEvent } from "./shelf.js";
 import { desk, setupDesk } from "./desk.js";
+import { posts } from "./posts.js";
+import { escapeText } from "./forms.js";
 const $ = (s) => document.querySelector(s);
 const main = $("main"),
   nav = $("nav"),
@@ -142,8 +144,22 @@ function render() {
     .join("");
   main.innerHTML = pages[page]();
   if (page === "founders-desk") setupDesk();
-  if (page === "events") setupShelf();
-  if (page === "home") $("#register").onclick = () => openEvent(0, null, true);
+  if (page === "events") {
+    if (events.length) setupShelf();
+    else
+      $(".library").innerHTML =
+        "<h1>Upcoming events<span>.</span></h1><p>Registration is currently closed.</p>";
+  }
+  if (page === "home") {
+    if (events.length)
+      $("#register").onclick = async () => {
+        const button = $("#register");
+        button.disabled = true;
+        await refresh(false, true);
+        if (button.isConnected && events.length) openEvent(0, null, true);
+      };
+    else $("#register").remove();
+  }
   if (hash === "work") $("#work").scrollIntoView();
   else window.scrollTo(0, 0);
   motion();
@@ -202,7 +218,79 @@ function motion() {
       );
   }
 }
-window.addEventListener("hashchange", render);
+let revision = "";
+let requestNumber = 0;
+async function refresh(navigation = false, force = false) {
+  const request = ++requestNumber;
+  try {
+    const response = await fetch("/api/admin", {
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) throw new Error();
+    const site = await response.json();
+    if (request !== requestNumber || dialog.open) return;
+    const signature = JSON.stringify(site);
+    if (!navigation && !force && signature === revision) return;
+    revision = signature;
+    events.splice(
+      0,
+      events.length,
+      ...site.events.map((event) => {
+        const safe = { ...event };
+        for (const key of ["title", "description", "venue", "when", "type"])
+          safe[key] = escapeText(event[key]);
+        return safe;
+      }),
+    );
+    posts.splice(
+      0,
+      posts.length,
+      ...site.posts.map((post) => ({
+        ...post,
+        paragraphs: post.body.split(/\n\s*\n/),
+      })),
+    );
+  } catch {
+    if (request !== requestNumber) return;
+    if (!revision) events.length = 0;
+  }
+  if (
+    navigation ||
+    location.hash === "#events" ||
+    location.hash === "#founders-desk/blogs"
+  )
+    render();
+  else if ($("#register")) {
+    $("#register").disabled = !events.length;
+    if (!events.length) $("#register").textContent = "Registration closed";
+  }
+}
+window.addEventListener("hashchange", () => {
+  dialog.close();
+  if (["#events", "#founders-desk/blogs", "#home", ""].includes(location.hash))
+    refresh(true);
+  else {
+    requestNumber++;
+    render();
+  }
+});
+setInterval(() => {
+  if (
+    !document.hidden &&
+    !dialog.open &&
+    ["#events", "#founders-desk/blogs"].includes(location.hash)
+  )
+    refresh();
+}, 30000);
 window.addEventListener("scroll", motion, { passive: true });
 window.addEventListener("resize", motion);
-render();
+if (location.hash === "#events" || location.hash === "#founders-desk/blogs")
+  refresh(true);
+else {
+  render();
+  if ($("#register")) {
+    $("#register").disabled = true;
+    refresh();
+  }
+}

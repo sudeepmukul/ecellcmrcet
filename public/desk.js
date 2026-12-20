@@ -46,8 +46,7 @@ const dateFormat = new Intl.DateTimeFormat("en-IN", {
 });
 
 function renderBlogs(container) {
-  const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
-  const published = posts.filter(post => post.date <= today)
+  const published = posts.slice()
     .sort((a, b) => b.date.localeCompare(a.date));
   container.innerHTML = `<div class="desk-heading"><h2>From the E-Cell team</h2>
     <a class="btn" href="mailto:ecell@cmrcet.ac.in?subject=Founder%E2%80%99s%20Desk%20article">Submit a draft ↗</a></div>`;
