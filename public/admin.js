@@ -1,4 +1,6 @@
 import { escapeText as esc } from "./forms.js";
+import { collections, mediaEditor, mediaList } from "./media-editor.js";
+let saveMedia;
 
 const $ = (selector) => document.querySelector(selector);
 const panel = $("#panel"),
@@ -81,7 +83,12 @@ async function dashboard(message = "") {
   $("#logout").hidden = false;
   dirty = false;
   editing = null;
-  const tabs = ["Blogs", "Events", "Registrations"];
+  const tabs = [
+    "Blogs",
+    "Events",
+    "Registrations",
+    ...Object.keys(collections),
+  ];
   if (state.members) tabs.push("Members");
   if (!tabs.includes(tab)) tab = "Blogs";
   nav.innerHTML = tabs
@@ -89,6 +96,8 @@ async function dashboard(message = "") {
     .join("");
   notice.textContent = message;
   if (tab === "Members") members();
+  else if (collections[tab])
+    panel.innerHTML = mediaList(tab, state[collections[tab].kind], bar, button);
   else if (tab === "Registrations") registrations();
   else list();
   window.scrollTo(0, 0);
@@ -126,6 +135,20 @@ function list() {
 function edit(item = {}) {
   dirty = false;
   editing = item;
+  if (collections[tab]) {
+    saveMedia = mediaEditor(tab, item, state[collections[tab].kind], {
+      panel,
+      field,
+      button,
+      bar,
+      notice,
+      markDirty: () => {
+        dirty = true;
+      },
+    });
+    window.scrollTo(0, 0);
+    return;
+  }
   const blog = tab === "Blogs";
   const timing = item.date
     ? new Date(Date.parse(item.date) + 330 * 60000).toISOString().slice(0, 16)
@@ -210,7 +233,7 @@ function members() {
     bar("Members") +
     `<form id="invite">${field("Member email", "email", "", "email")}
   <button class="primary">Create invitation</button>
-  <p>Share the one-time link privately. It expires after 24 hours. Members can manage events, blogs and registrations.</p></form>
+  <p>Share the one-time link privately. It expires after 24 hours. Members can manage site content and registrations.</p></form>
   <div id="link"></div>` +
     state.members
       .map(
@@ -273,6 +296,15 @@ document.addEventListener("click", (e) => {
       return dashboard();
     }
     if (action === "new") return edit();
+    if (collections[tab] && (action === "edit" || action === "deleteMedia")) {
+      const { kind } = collections[tab];
+      const item = state[kind].find((entry) => entry.id === id);
+      if (action === "edit") return edit(item);
+      if (!confirm("Remove " + (item.name || item.title) + " from the site?"))
+        return;
+      await request("deleteMedia", { kind, id, version: item.version });
+      return dashboard("Removed from the site.");
+    }
     if (action === "edit")
       return edit(
         [...state.posts, ...state.events].find((item) => item.id === id),
@@ -326,6 +358,11 @@ panel.onsubmit = (e) => {
       return dashboard();
     }
     if (form.id === "invite") return invite(data.email);
+    if (collections[tab]) {
+      await saveMedia(request, data);
+      dirty = false;
+      return dashboard("Changes saved.");
+    }
     const save = {
       id: editing.id,
       version: editing.version,

@@ -7,6 +7,16 @@ import {
 } from "node:crypto";
 import { database, records } from "../database.js";
 import { workbook } from "../excel.js";
+import { uploadImage, validImage } from "./image.js";
+
+const mediaKinds = ["council", "gallery", "past"];
+function siteMedia(db) {
+  return {
+    council: records(db, "council").sort((a, b) => a.position - b.position),
+    gallery: records(db, "gallery").reverse(),
+    past: records(db, "past").reverse(),
+  };
+}
 
 const owner = "ecell@cmrcet.ac.in";
 const token = () => randomBytes(32).toString("hex");
@@ -71,6 +81,19 @@ function authenticate(db, data) {
   return { session };
 }
 
+function orderCouncil(db, movedId, position) {
+  const list = siteMedia(db).council.filter((member) => member.id !== movedId);
+  const index = Math.min(position - 1, list.length);
+  const update = db.prepare(
+    "UPDATE content SET data=json_set(data,'$.position',?), version=version+1 WHERE id=?",
+  );
+  list.forEach((member, i) => {
+    const rank = i + 1 + (movedId && i >= index ? 1 : 0);
+    if (rank !== member.position) update.run(rank, member.id);
+  });
+  return index + 1;
+}
+
 function save(db, data) {
   const id = data.id || randomUUID();
   const old = db.prepare("SELECT * FROM content WHERE id=?").get(id);
@@ -83,7 +106,78 @@ function save(db, data) {
       409,
     );
   let item;
-  if (data.action === "archive" && old && old.kind === "event") {
+  if (mediaKinds.includes(data.kind)) {
+    if (data.action === "deleteMedia") {
+      if (!old) return error("Item not found.");
+      db.prepare("DELETE FROM content WHERE id=?").run(id);
+      if (data.kind === "council") orderCouncil(db, null, 1);
+      return { id };
+    }
+    const { images } = data;
+    if (
+      !Array.isArray(images) ||
+      images.length > 20 ||
+      !images.every(validImage)
+    )
+      return error("Choose up to 20 valid images.");
+    if (data.kind === "council") {
+      const { name, role, position } = data;
+      if (
+        !valid(name, 80) ||
+        !valid(role, 100) ||
+        !Number.isInteger(position) ||
+        position < 1 ||
+        position > 9999 ||
+        images.length > 1
+      )
+        return error("Check name, role and display position.");
+      item = { id, name, role, position, images };
+      for (const key of ["linkedin", "github", "instagram"]) {
+        if (!data[key]) continue;
+        try {
+          const url = new URL(data[key]);
+          const domain = key + ".com";
+          if (
+            url.protocol !== "https:" ||
+            url.username ||
+            url.password ||
+            url.href.length > 500 ||
+            !(url.hostname === domain || url.hostname.endsWith("." + domain))
+          )
+            throw new Error();
+          item[key] = url.href;
+        } catch {
+          return error("Use an https://" + key + ".com profile link.");
+        }
+      }
+      item.position = orderCouncil(db, id, position);
+    } else {
+      if (!valid(data.title, 120) || !images.length)
+        return error("Add a title and at least one photo.");
+      item = { id, title: data.title, images };
+      if (data.kind === "past") {
+        if (data.date && !/^\d{4}-\d{2}-\d{2}$/.test(data.date))
+          return error("Invalid date.");
+        if (data.description && !valid(data.description, 3000))
+          return error("Check the event description.");
+        item.date = data.date || "";
+        item.description = data.description || "";
+      } else if (!old) {
+        const add = db.prepare(
+          "INSERT INTO content VALUES(?, 'gallery', ?, 1)",
+        );
+        for (const image of [...images].reverse()) {
+          const photoId = randomUUID();
+          add.run(
+            photoId,
+            JSON.stringify({ id: photoId, title: data.title, images: [image] }),
+          );
+        }
+        return { saved: images.length };
+      } else if (images.length !== 1)
+        return error("Choose one replacement image.");
+    }
+  } else if (data.action === "archive" && old && old.kind === "event") {
     item = { ...JSON.parse(old.data), archived: !!data.archived };
   } else if (data.kind === "post") {
     if (
@@ -169,7 +263,11 @@ function handle(db, data, session) {
     const posts = records(db, "post").filter(
       (p) => p.date && Date.parse(p.date) <= Date.now(),
     );
-    return { events: records(db, "event").filter((e) => !e.archived), posts };
+    return {
+      events: records(db, "event").filter((e) => !e.archived),
+      posts,
+      ...siteMedia(db),
+    };
   }
   if (action === "activate" || action === "login")
     return authenticate(db, data);
@@ -177,6 +275,9 @@ function handle(db, data, session) {
     .prepare("SELECT email FROM sessions WHERE hash=? AND expires>?")
     .get(session, Date.now());
   if (!user) return error("Sign in to continue.", 401);
+  if (action === "uploadImage") return { authorized: true };
+  if (action === "deleteMedia" && mediaKinds.includes(data.kind))
+    return save(db, data);
   if (action === "logout") {
     db.prepare("DELETE FROM sessions WHERE hash=?").run(session);
     return { session: "" };
@@ -205,6 +306,7 @@ function handle(db, data, session) {
     .all();
   return {
     email: user.email,
+    ...siteMedia(db),
     events: records(db, "event"),
     posts: records(db, "post"),
     members:
@@ -236,7 +338,9 @@ export default async function handler(req, res) {
     const session = hash(
       req.headers.cookie?.match(/(?:^|; *)ecell=([a-f0-9]{64})/)?.[1] || "",
     );
-    const result = await database((db) => handle(db, data, session));
+    let result = await database((db) => handle(db, data, session));
+    if (data.action === "uploadImage" && result.authorized)
+      result = await uploadImage(data.image);
     if ("session" in result) {
       res.setHeader(
         "Set-Cookie",
@@ -260,12 +364,10 @@ export default async function handler(req, res) {
     res.writeHead(result.status || 200).end(JSON.stringify(result));
   } catch (err) {
     console.error("Admin request failed", err.name, err.code);
-    res
-      .writeHead(503)
-      .end(
-        JSON.stringify({
-          message: "Unable to access the database. Please try again.",
-        }),
-      );
+    res.writeHead(503).end(
+      JSON.stringify({
+        message: "Unable to access the database. Please try again.",
+      }),
+    );
   }
 }

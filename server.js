@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import admin from "./api/admin.js";
 import register from "./api/register.js";
 import news from "./api/news.js";
+import image from "./api/image.js";
 const mime = {
   html: "text/html",
   css: "text/css",
@@ -20,6 +21,7 @@ http
     };
     const path = req.url.split("?")[0];
     if (path === "/api/news") return news(req, res);
+    if (path === "/api/image") return image(req, res);
     if (path === "/api/register" || path === "/api/admin") {
       if (req.method === "POST") {
         let body = "";
@@ -27,7 +29,8 @@ http
         try {
           for await (const chunk of req) {
             body += chunk;
-            if (body.length > 150000) return send(413);
+            if (body.length > (path === "/api/admin" ? 3200000 : 150000))
+              return send(413);
           }
           req.body = JSON.parse(body);
         } catch {

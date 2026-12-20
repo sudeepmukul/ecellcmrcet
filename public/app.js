@@ -1,4 +1,4 @@
-import { events, team, photos } from "./data.js";
+import { events } from "./data.js";
 import { shelf, setupShelf, openEvent } from "./shelf.js";
 import { desk, setupDesk } from "./desk.js";
 import { posts } from "./posts.js";
@@ -23,9 +23,44 @@ const arrow =
 const label = (t) => `<div class="label">${star}${t}</div>`;
 const title = (t) => `<h1>${t}<span>.</span></h1>`;
 const vision = `<section class="wrap pair"><article>${label("01 / Direction")}<h2>Our Vision</h2><p>A campus where any student with a promising idea can find teammates, tools and the confidence to start a company.</p></article><article>${label("02 / Purpose")}<h2>Our Mission</h2><p>Give students a place to build and test prototypes, learn from founders and pitch ideas to people who can help them grow.</p></article></section>`;
-const photo = (i) =>
-  `<button class="photo" data-photo="${i}"><img src="media/${i + 1}.webp" alt="${photos[i]}" loading="lazy"><b>${photos[i]}${arrow}</b></button>`;
-const past = [2, 5, 4, 3].map(photo).join("");
+let council = [],
+  gallery = [],
+  past = [];
+const palette = events.map((event) => event.color);
+function photo(item) {
+  return `<button class="photo" data-photo="${item.id}"><img src="${item.images[0]}" alt="${escapeText(item.title)}" loading="lazy"><b>${escapeText(item.title)}${arrow}</b></button>`;
+}
+function openPhoto(item) {
+  let index = 0;
+  dialog.className = "lightbox";
+  dialog.innerHTML = `<button class="close" aria-label="Close">×</button>
+    <img alt="${escapeText(item.title)}">
+    ${item.images.length > 1 ? '<div class="album"><button aria-label="Previous photo">←</button><b aria-live="polite"></b><button aria-label="Next photo">→</button></div>' : ""}
+    <h3 id="detail">${escapeText(item.title)}</h3>
+    ${item.date ? `<time>${new Date(item.date + "T00:00:00").toLocaleDateString("en-IN", { dateStyle: "long" })}</time>` : ""}
+    ${item.description ? `<p>${escapeText(item.description)}</p>` : ""}`;
+  function showPhoto(step) {
+    index = (index + step + item.images.length) % item.images.length;
+    dialog.querySelector("img").src = item.images[index];
+    if ($(".album"))
+      $(".album b").textContent = index + 1 + " / " + item.images.length;
+  }
+  showPhoto(0);
+  if ($(".album")) {
+    $(".album button").onclick = () => showPhoto(-1);
+    $(".album button:last-child").onclick = () => showPhoto(1);
+    dialog.onkeydown = (e) => {
+      if (e.key === "ArrowRight") showPhoto(1);
+      if (e.key === "ArrowLeft") showPhoto(-1);
+    };
+  }
+  dialog.onclose = () => {
+    dialog.onkeydown = null;
+  };
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  $(".close").onclick = () => dialog.close();
+}
 const home = () => `<section class="hero">
 <img class="launch" fetchpriority="high" src="media/launch.webp" alt="Screen-printed space shuttle taking off">
 <div class="intro">${label("Innovation & Entrepreneurship")}
@@ -40,7 +75,7 @@ const home = () => `<section class="hero">
   .join("")}</div>
 <section class="work" id="work"><div class="pin"><div class="words">${[1, 2, 3].map((i) => `<strong aria-hidden="${i !== 2}">What we do</strong>`).join("")}</div>
 <div class="story"><p>We bring students together to explore business ideas, build prototypes in the IDEA Lab and pitch to founders and mentors.</p><div class="stats"><div>1000<span>+</span><small>Students Engaged</small></div><div>10<span>+</span><small>Events Hosted</small></div></div><a class="btn" href="#about">About E-Cell ${arrow}</a></div></div></section>
-<section class="show"><div class="pin"><h2>${[..."Past events"].map((c) => `<i>${c === " " ? "&nbsp;" : c}</i>`).join("")}</h2><div class="rail">${past}</div><a class="btn hot" href="#events">Explore events ${arrow}</a></div></section>${vision}`;
+<section class="show"><div class="pin"><h2>${[..."Past events"].map((c) => `<i>${c === " " ? "&nbsp;" : c}</i>`).join("")}</h2><div class="rail">${past.map(photo).join("")}</div><a class="btn hot" href="#events">Explore events ${arrow}</a></div></section>${vision}`;
 const about =
   () => `<section class="wrap page">${label("About E-Cell")}${title("Who are we?")}<p class="lead">We’re CMRCET’s student entrepreneurship community. We connect students across departments with the Centre for Innovation and Entrepreneurship (CIE).</p>
 <div class="rows">${[
@@ -76,23 +111,23 @@ const icons = {
 const card = (
   m,
   i,
-) => `<article class="person" style="--tone:${events[i % 5].color}"><div class="flip">
-<button class="face" aria-label="Show ${m.name} profiles">${
-  m.photo
-    ? `<img alt="" src="${m.photo}">`
+) => `<article class="person" style="--tone:${palette[i % palette.length]}"><div class="flip">
+<button class="face" aria-label="Show ${escapeText(m.name)} profiles">${
+  m.images[0]
+    ? `<img alt="" loading="lazy" src="${m.images[0]}">`
     : `<div class="portrait">${star}<strong>${m.name
         .split(" ")
         .slice(0, 2)
-        .map((x) => x[0])
+        .map((x) => escapeText(x[0]))
         .join("")}</strong></div>`
 }
-<b>${m.name}</b>${m.role}<i>↻</i></button>
-<div class="face back" inert><button aria-label="Return to portrait">↻</button><h3>${m.name}</h3>${m.role}<div class="social">${Object.entries(
+<b>${escapeText(m.name)}</b>${escapeText(m.role)}<i>↻</i></button>
+<div class="face back" inert><button aria-label="Return to portrait">↻</button><h3>${escapeText(m.name)}</h3>${escapeText(m.role)}<div class="social">${Object.entries(
   icons,
 )
   .map(
     ([key, svg]) =>
-      `<a ${m[key] ? 'href="' + m[key] + '"' : 'aria-disabled="true"'} aria-label="${key}" title="${key}${m[key] ? "" : " unavailable"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${svg}</svg></a>`,
+      `<a ${m[key] ? 'href="' + escapeText(m[key]) + '"' : 'aria-disabled="true"'} aria-label="${key}" title="${key}${m[key] ? "" : " unavailable"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${svg}</svg></a>`,
   )
   .join(
     "",
@@ -101,13 +136,13 @@ const pages = {
   home,
   about,
   council: () =>
-    `<section class="wrap page">${label("I&E Board / 2026")}${title("Council")}<div class="team">${team.map(card).join("")}</div></section>`,
+    `<section class="wrap page">${label("I&E Board / 2026")}${title("Council")}<div class="team">${council.map(card).join("")}</div></section>`,
   events: () =>
     shelf +
-    `<section class="wrap"><h2>Past events<span>.</span></h2><div class="gallery">${past}</div></section>`,
+    `<section class="wrap"><h2>Past events<span>.</span></h2><div class="gallery">${past.map(photo).join("")}</div></section>`,
   "founders-desk": desk,
   gallery: () =>
-    `<section class="wrap page">${label("On campus")}${title("Gallery")}<div class="gallery">${photos.map((_, i) => photo(i)).join("")}</div></section>`,
+    `<section class="wrap page">${label("On campus")}${title("Gallery")}<div class="gallery">${gallery.map(photo).join("") || "<p>New photos coming soon.</p>"}</div></section>`,
   head: () =>
     `<section class="wrap page advisor"><img src="media/0.webp" alt="Dr. B. Premalatha"><article>${label("Faculty Advisor / Head of CIE")}<h2>Dr. B. Premalatha</h2><p>Professor of Electronics & Communication Engineering and Head of the Centre for Innovation and Entrepreneurship at CMRCET.</p><p>With over 20 years in teaching, research and academic leadership, Dr. Premalatha guides student innovators through hackathons, startup development and patent applications. Her research spans antenna systems, microwave engineering and low-power VLSI.</p><div class="actions"><a class="btn hot" href="https://cmrcet.ac.in/page/head-cie">Faculty profile ${arrow}</a><a class="btn" href="mailto:cie@cmrcet.ac.in">cie@cmrcet.ac.in</a></div></article></section>`,
   contact:
@@ -151,14 +186,15 @@ function render() {
         "<h1>Upcoming events<span>.</span></h1><p>Registration is currently closed.</p>";
   }
   if (page === "home") {
-    if (events.length)
-      $("#register").onclick = async () => {
-        const button = $("#register");
-        button.disabled = true;
-        await refresh(false, true);
-        if (button.isConnected && events.length) openEvent(0, null, true);
-      };
-    else $("#register").remove();
+    if (!past.length) $(".show").hidden = true;
+    $("#register").onclick = async () => {
+      const button = $("#register");
+      button.disabled = true;
+      await refresh(false, true);
+      if (button.isConnected && events.length) openEvent(0, null, true);
+    };
+    $("#register").disabled = !events.length;
+    if (!events.length) $("#register").textContent = "Registration closed";
   }
   if (hash === "work") $("#work").scrollIntoView();
   else window.scrollTo(0, 0);
@@ -167,11 +203,10 @@ function render() {
 main.addEventListener("click", (e) => {
   const p = e.target.closest("[data-photo]");
   if (p) {
-    const n = +p.dataset.photo;
-    dialog.className = "lightbox";
-    dialog.innerHTML = `<button class="close" aria-label="Close">×</button><img src="media/${n + 1}.webp" alt=""><h3 id="detail">${photos[n]}</h3>`;
-    dialog.showModal();
-    $(".close").onclick = () => dialog.close();
+    const item = [...gallery, ...past].find(
+      (entry) => entry.id === p.dataset.photo,
+    );
+    if (item) openPhoto(item);
   }
   const f = e.target.closest(".person button")?.closest(".flip");
   if (f) {
@@ -200,7 +235,7 @@ function motion() {
     $(".story").style.clipPath =
       "inset(0 0 " + (100 - 100 * clamp((t - 0.4) * 3.2)) + "% 0)";
   }
-  if (s.top < h && s.bottom >= 0) {
+  if (past.length && s.top < h && s.bottom >= 0) {
     const t = clamp(-s.top / (s.height - h)),
       rail = $(".rail");
     rail.style.transform =
@@ -218,6 +253,12 @@ function motion() {
       );
   }
 }
+const dynamicPages = [
+  "#events",
+  "#founders-desk/blogs",
+  "#gallery",
+  "#council",
+];
 let revision = "";
 let requestNumber = 0;
 async function refresh(navigation = false, force = false) {
@@ -233,6 +274,14 @@ async function refresh(navigation = false, force = false) {
     const signature = JSON.stringify(site);
     if (!navigation && !force && signature === revision) return;
     revision = signature;
+    council = site.council;
+    gallery = site.gallery;
+    past = site.past;
+    if ($(".rail") && !navigation) {
+      $(".rail").innerHTML = past.map(photo).join("");
+      $(".show").hidden = !past.length;
+      motion();
+    }
     events.splice(
       0,
       events.length,
@@ -255,20 +304,17 @@ async function refresh(navigation = false, force = false) {
     if (request !== requestNumber) return;
     if (!revision) events.length = 0;
   }
-  if (
-    navigation ||
-    location.hash === "#events" ||
-    location.hash === "#founders-desk/blogs"
-  )
-    render();
+  if (navigation || dynamicPages.includes(location.hash)) render();
   else if ($("#register")) {
     $("#register").disabled = !events.length;
-    if (!events.length) $("#register").textContent = "Registration closed";
+    $("#register").innerHTML = events.length
+      ? "Register for upcoming event " + arrow
+      : "Registration closed";
   }
 }
 window.addEventListener("hashchange", () => {
   dialog.close();
-  if (["#events", "#founders-desk/blogs", "#home", ""].includes(location.hash))
+  if ([...dynamicPages, "#home", "", "#work"].includes(location.hash))
     refresh(true);
   else {
     requestNumber++;
@@ -279,14 +325,13 @@ setInterval(() => {
   if (
     !document.hidden &&
     !dialog.open &&
-    ["#events", "#founders-desk/blogs"].includes(location.hash)
+    (dynamicPages.includes(location.hash) || $(".rail"))
   )
     refresh();
 }, 30000);
 window.addEventListener("scroll", motion, { passive: true });
 window.addEventListener("resize", motion);
-if (location.hash === "#events" || location.hash === "#founders-desk/blogs")
-  refresh(true);
+if (dynamicPages.includes(location.hash)) refresh(true);
 else {
   render();
   if ($("#register")) {

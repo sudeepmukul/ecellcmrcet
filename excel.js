@@ -24,10 +24,54 @@ function sheet(name, headers, rows) {
   };
 }
 
-export async function workbook({ events, posts, rows }, eventId) {
+export async function workbook(
+  { events, posts, rows, council, gallery, past },
+  eventId,
+) {
   const selected = events.filter((event) => !eventId || event.id === eventId);
   const sheets = [];
   if (!eventId) {
+    const links = (item) =>
+      item.images
+        .map((path) => "https://ecellcmrcet.vercel.app" + path)
+        .join("\n");
+    sheets.push(
+      sheet(
+        "Council",
+        [
+          "Position",
+          "Name",
+          "Role",
+          "Photo",
+          "LinkedIn",
+          "GitHub",
+          "Instagram",
+        ],
+        council.map((m) => [
+          m.position,
+          m.name,
+          m.role,
+          links(m),
+          m.linkedin,
+          m.github,
+          m.instagram,
+        ]),
+      ),
+    );
+    sheets.push(
+      sheet(
+        "Gallery",
+        ["Caption", "Image"],
+        gallery.map((g) => [g.title, links(g)]),
+      ),
+    );
+    sheets.push(
+      sheet(
+        "Past events",
+        ["Event", "Date", "Description", "Images"],
+        past.map((e) => [e.title, e.date, e.description, links(e)]),
+      ),
+    );
     sheets.push(
       sheet(
         "Events",

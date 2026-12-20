@@ -3,11 +3,11 @@ import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { get, put, BlobPreconditionFailedError } from "@vercel/blob";
-import { events } from "./public/data.js";
+import { events, team, photos } from "./public/data.js";
 
 const path = "database/ecell.sqlite";
 const read = (key) => get(key, { access: "private", useCache: false });
-const cloud =
+export const cloud =
   Boolean(process.env.VERCEL || process.env.BLOB_READ_WRITE_TOKEN) &&
   !process.env.DB_FILE;
 const insert =
@@ -78,6 +78,35 @@ export async function database(operation) {
         if (!source) initialize(db, previous);
         const count = () => db.prepare("SELECT total_changes() AS n").get().n;
         const before = count();
+        if (db.prepare("PRAGMA user_version").get().user_version < 1) {
+          const seed = db.prepare("INSERT INTO content VALUES(?,?,?,1)");
+          const image = (i) => "/media/" + (i + 1) + ".webp";
+          team.forEach((member, i) => {
+            const id = "member-" + i;
+            seed.run(
+              id,
+              "council",
+              JSON.stringify({ ...member, id, position: i + 1, images: [] }),
+            );
+          });
+          photos.forEach((title, i) => {
+            const id = "photo-" + i;
+            seed.run(
+              id,
+              "gallery",
+              JSON.stringify({ id, title, images: [image(i)] }),
+            );
+          });
+          for (const i of [3, 4, 5, 2]) {
+            const id = "past-" + i;
+            seed.run(
+              id,
+              "past",
+              JSON.stringify({ id, title: photos[i], images: [image(i)] }),
+            );
+          }
+          db.exec("PRAGMA user_version=1");
+        }
         result = operation(db);
         changed = count() !== before;
         db.exec("COMMIT");

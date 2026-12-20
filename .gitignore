@@ -4,3 +4,4 @@ sheet.jpg
 node_modules/
 .vercel/
 .env*
+.uploads/

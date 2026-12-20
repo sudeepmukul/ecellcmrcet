@@ -561,17 +561,26 @@ body:has(dialog[open]) {
   resize: vertical;
 }
 #signup label:has(input[type="checkbox"]) {
-  display:flex;
-  align-items:center;
+  display: flex;
+  align-items: center;
 }
 #signup input[type="checkbox"] {
-  width:22px;
-  height:22px;
-  accent-color:var(--orange);
+  width: 22px;
+  height: 22px;
+  accent-color: var(--orange);
 }
-.details article, #signup label { min-width:0; overflow-wrap:anywhere; }
-#signup select { min-width:0; }
-.spine b { overflow:hidden; text-overflow:ellipsis; }
+.details article,
+#signup label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#signup select {
+  min-width: 0;
+}
+.spine b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 dialog {
   background: var(--paper);
   color: inherit;
@@ -594,13 +603,42 @@ dialog {
 }
 .lightbox[open] {
   display: grid;
-  place-content: center;
+  place-content: safe center;
+  justify-items: center;
+  padding: 75px 5vw;
   text-align: center;
-  gap: 22px;
+  gap: 15px;
 }
 .lightbox img {
-  max-width: 92vw;
-  max-height: 76svh;
+  max-width: 90vw;
+  max-height: 62svh;
+}
+.lightbox p {
+  max-width: 65ch;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.lightbox h3 {
+  max-width: 90vw;
+  overflow-wrap: anywhere;
+}
+.album {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.album button {
+  border: 1px solid;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  font-size: 23px;
+}
+.photo b {
+  overflow-wrap: anywhere;
+}
+.face img {
+  object-position: center 30%;
 }
 .library {
   --h: min(38svh, 28vw);
