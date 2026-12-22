@@ -131,7 +131,8 @@ function save(db, data) {
         images.length > 1
       )
         return error("Check name, role and display position.");
-      item = { id, name, role, position, images };
+      if(data.term && !valid(data.term,25))return error("Check the board term.");
+      item = { id, name, role, position, images, previous:data.previous===true, term:data.term||"" };
       for (const key of ["linkedin", "github", "instagram"]) {
         if (!data[key]) continue;
         try {

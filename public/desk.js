@@ -78,55 +78,47 @@ function renderResources(container) {
   }
 }
 
-function entrepreneurUrl(value) {
-  try {
-    const url = new URL(value);
-    if (url.origin === "https://www.entrepreneur.com") return url.href;
-  } catch {
-    return null;
-  }
-}
-
-function newsCard(item) {
-  const url = entrepreneurUrl(item.querySelector("link")?.textContent.trim());
-  const headline = item.querySelector("title")?.textContent.trim();
-  if (!url || !headline) return null;
-  const link = document.createElement("a");
-  link.href = url;
-  const preview = entrepreneurUrl(item.getElementsByTagName("media:thumbnail")[0]?.getAttribute("url"));
-  if (preview) {
-    const image = new Image();
-    image.loading = "lazy";
-    image.alt = "";
-    image.onerror = () => image.remove();
-    image.src = preview;
-    link.append(image);
-  }
-  const date = new Date(item.querySelector("pubDate")?.textContent);
-  const category = item.querySelector("category")?.textContent.trim();
-  const metadata = [category, Number.isFinite(date.getTime()) && dateFormat.format(date)];
-  link.append(element("small", metadata.filter(Boolean).join(" · ")), element("strong", headline));
-  return link;
-}
-
 async function loadNews(container) {
-  container.innerHTML = `<div class="desk-heading"><h2>Entrepreneur<span>.</span></h2>
-    <a href="https://www.entrepreneur.com/latest.rss">RSS feed ↗</a></div>
+  container.innerHTML = `<div class="desk-heading"><h2>Tech & Startup News<span>.</span></h2><div class="news-filters" role="group" aria-label="Region"></div></div>
     <p role="status">Loading headlines…</p>`;
   const status = container.querySelector("p");
   try {
-    const response = await fetch("/api/news", { signal: AbortSignal.timeout(12000) });
-    if (!response.ok) throw new Error("Feed unavailable");
-    const xml = new DOMParser().parseFromString(await response.text(), "application/xml");
-    const cards = [...xml.querySelectorAll("item")].slice(0, 12).map(newsCard).filter(Boolean);
-    if (!cards.length) throw new Error("No stories");
-    const grid = document.createElement("div");
-    grid.className = "desk-news";
-    grid.append(...cards);
+    const response=await fetch("/api/news",{signal:AbortSignal.timeout(15000)});
+    if(!response.ok)throw new Error();
+    const stories=await response.json();
+    const filters=container.querySelector(".news-filters");
+    const grid=document.createElement("div");
+    grid.className="desk-news";
     status.replaceWith(grid);
+    const regions=["India","Global"].filter(region=>stories.some(s=>s.region===region));
+    function show(region){
+      for(const button of filters.children)button.setAttribute("aria-pressed",button.textContent===region);
+      const columns=region==="All"?regions:[region];
+      grid.replaceChildren();
+      grid.classList.toggle("single",columns.length===1);
+      for(const area of columns){
+        const section=document.createElement("section");
+        section.append(element("h3",area));
+        for(const story of stories.filter(item=>item.region===area).slice(0,region==="All"?6:15)){
+          const link=document.createElement("a");
+          link.href=story.url;
+          link.target="_blank";
+          link.rel="noopener noreferrer";
+          link.append(element("small",[story.publisher,story.topic,dateFormat.format(story.date)].join(" · ")),element("strong",story.title));
+          section.append(link);
+        }
+        grid.append(section);
+      }
+    }
+    for(const region of ["All",...regions]){
+      const button=element("button",region);
+      button.onclick=()=>show(region);
+      filters.append(button);
+    }
+    show("All");
   } catch {
-    status.innerHTML = `Headlines are temporarily unavailable. <a href="https://www.entrepreneur.com/latest">Read Entrepreneur ↗</a> or <button>try again</button>.`;
-    status.querySelector("button").onclick = () => loadNews(container);
+    status.innerHTML='Headlines are temporarily unavailable. <button>Try Again</button>';
+    status.querySelector("button").onclick=()=>loadNews(container);
   }
 }
 

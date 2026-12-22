@@ -18,10 +18,10 @@ const art = (i) =>
   ).join("")}</svg>`;
 const cover = (i) =>
   `<div class="cover" style="--color:${events[i].color}"><small>CMRCET &nbsp; / &nbsp; I&E &nbsp; &nbsp; VOL. 0${i + 1}</small><strong>${events[i].title.replace(" of ", " of<br>")}</strong>${art(i)}<small>${events[i].type} &nbsp; ↗</small></div>`;
-export const shelf = `<section class="library" tabindex="0"><h1>Upcoming events<span>.</span></h1>
+export const shelf = `<section class="library" tabindex="0"><h1>Upcoming Events<span>.</span></h1>
 <div class="shelf" role="region" aria-label="Event books"></div>
 <div class="controls"><button aria-label="Previous event">←</button><div aria-live="polite" id="caption"></div><button aria-label="Next event">→</button></div>
-<button id="open" class="btn hot">Open event ↗</button></section>`;
+<button id="open" class="btn hot">Open Event ↗</button></section>`;
 export function setupShelf() {
   let current = 0,
     start = null,
@@ -161,7 +161,7 @@ export function openEvent(i, book, direct = false) {
   <label>Roll number<input required pattern="[A-Za-z0-9\\-]{3,25}" name="roll" maxlength="25"></label>
   ${event.fields.map(question).join("")}
   <small>We store these details for event registration.</small>
-  <button class="btn hot">Confirm registration ↗</button><b role="status"></b></form>`;
+  <button class="btn hot">Confirm Registration ↗</button><b role="status"></b></form>`;
     if (direct)
       box.querySelector("select").onchange = (e) => {
         const values = new FormData(box.querySelector("form"));

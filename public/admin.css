@@ -307,3 +307,4 @@ th {
   border-radius: 24px;
   margin-right: 12px;
 }
+h1,h2,h3,button,.button,nav a,header b{ text-transform:capitalize }

@@ -22,7 +22,7 @@ const arrow =
   '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg>';
 const label = (t) => `<div class="label">${star}${t}</div>`;
 const title = (t) => `<h1>${t}<span>.</span></h1>`;
-const vision = `<section class="wrap pair"><article>${label("01 / Direction")}<h2>Our Vision</h2><p>A campus where any student with a promising idea can find teammates, tools and the confidence to start a company.</p></article><article>${label("02 / Purpose")}<h2>Our Mission</h2><p>Give students a place to build and test prototypes, learn from founders and pitch ideas to people who can help them grow.</p></article></section>`;
+const vision = `<section class="wrap pair"><article>${label("01 / Direction")}<h2>Our Vision</h2><p>We want every CMRCET student to have a chance to start a company. We envision a campus where students from different departments find teammates, share tools and build products that solve problems in their communities.</p></article><article>${label("02 / Purpose")}<h2>Our Mission</h2><p>We help students move from a first idea to a working prototype. Through workshops, founder conversations and pitch sessions, teams learn to interview potential customers, test their assumptions and find mentors for the next stage.</p></article></section>`;
 let council = [],
   gallery = [],
   past = [];
@@ -61,26 +61,23 @@ function openPhoto(item) {
   dialog.scrollTop = 0;
   $(".close").onclick = () => dialog.close();
 }
+const ribbon = ["Ideate","Prototype","Validate","Pitch","Bootstrap","Incubate","Launch","Fundraise","Scale","Product–Market Fit","Venture Capital","Seed Funding","MVP","Accelerate"].map(word=>star+"<b>"+word+"</b>").join("");
 const home = () => `<section class="hero">
 <img class="launch" fetchpriority="high" src="media/launch.webp" alt="Screen-printed space shuttle taking off">
 <div class="intro">${label("Innovation & Entrepreneurship")}
 <h1>E-Cell<br>CMRCET<span>.</span></h1>
 <p>The Entrepreneurship Cell of CMR College of Engineering & Technology, Hyderabad.</p>
-<div class="actions"><button class="btn hot" id="register">Register for upcoming event ${arrow}</button><a class="btn" href="#contact">Contact E-Cell CMRCET ${arrow}</a></div></div>
-<a class="down" href="#work"><i>↓</i> Scroll to explore</a></section>
-<div class="strip" aria-hidden="true">${Array(4)
-  .fill(
-    ["Ideate", "Innovate", "Incubate", "Launch"].map((x) => star + x).join(""),
-  )
-  .join("")}</div>
-<section class="work" id="work"><div class="pin"><div class="words">${[1, 2, 3].map((i) => `<strong aria-hidden="${i !== 2}">What we do</strong>`).join("")}</div>
+<div class="actions"><button class="btn hot" id="register">Register for Upcoming Event ${arrow}</button><a class="btn" href="#contact">Contact E-Cell CMRCET ${arrow}</a></div></div>
+<a class="down" href="#work"><i>↓</i> Scroll to Explore</a></section>
+<div class="strip"><div class="ticker"><div>${ribbon}</div><div aria-hidden="true">${ribbon}</div></div><button class="pause" aria-label="Pause carousel" aria-pressed="false">Ⅱ</button></div>
+<section class="work" id="work"><div class="pin"><div class="words">${[1, 2, 3].map((i) => `<strong aria-hidden="${i !== 2}">What We Do</strong>`).join("")}</div>
 <div class="story"><p>We bring students together to explore business ideas, build prototypes in the IDEA Lab and pitch to founders and mentors.</p><div class="stats"><div>1000<span>+</span><small>Students Engaged</small></div><div>10<span>+</span><small>Events Hosted</small></div></div><a class="btn" href="#about">About E-Cell ${arrow}</a></div></div></section>
-<section class="show"><div class="pin"><h2>${[..."Past events"].map((c) => `<i>${c === " " ? "&nbsp;" : c}</i>`).join("")}</h2><div class="rail">${past.map(photo).join("")}</div><a class="btn hot" href="#events">Explore events ${arrow}</a></div></section>${vision}`;
+<section class="show"><div class="pin"><h2><i>Past</i> <i>Events</i></h2><div class="rail">${past.map(photo).join("")}</div><a class="btn hot" href="#events">Explore Events ${arrow}</a></div></section>${vision}`;
 const about =
-  () => `<section class="wrap page">${label("About E-Cell")}${title("Who are we?")}<p class="lead">We’re CMRCET’s student entrepreneurship community. We connect students across departments with the Centre for Innovation and Entrepreneurship (CIE).</p>
+  () => `<section class="wrap page">${label("About E-Cell")}${title("Who Are We?")}<p class="lead">We’re CMRCET’s student entrepreneurship community. We connect students across departments with the Centre for Innovation and Entrepreneurship (CIE).</p>
 <div class="rows">${[
     [
-      "Our objectives",
+      "Our Objectives",
       "Help first-time founders identify a real problem, talk to potential users and test whether their idea can become a business.",
     ],
     [
@@ -88,12 +85,12 @@ const about =
       "Prototype with 3D printers, laser cutters, PCB milling equipment and IoT testing benches. Contact us to plan a first visit.",
     ],
     [
-      "Facilities & incubation",
+      "Facilities & Incubation",
       "Through the CIE, student teams can explore faculty mentorship, product validation and the MSME Business Incubator.",
     ],
     [
-      "What’s next",
-      "We’re bringing founders to campus for Stories of Enterprise 2 and giving new teams a place to experiment at VibeIdeation and Reverse Hackathon.",
+      "I&E Board",
+      "The Innovation & Entrepreneurship Board is the student team behind E-Cell and E-Club. Led by the Board Head and General Secretary, members run events, connect student founders with mentors and coordinate outreach, technology and design.",
     ],
   ]
     .map(([a, b]) => `<article><h3>${a}</h3><p>${b}</p></article>`)
@@ -121,8 +118,8 @@ const card = (
         .map((x) => escapeText(x[0]))
         .join("")}</strong></div>`
 }
-<b>${escapeText(m.name)}</b>${escapeText(m.role)}<i>↻</i></button>
-<div class="face back" inert><button aria-label="Return to portrait">↻</button><h3>${escapeText(m.name)}</h3>${escapeText(m.role)}<div class="social">${Object.entries(
+<b>${escapeText(m.name)}</b>${escapeText(m.role)}${m.previous && m.term?" · "+escapeText(m.term):""}<i>↻</i></button>
+<div class="face back" inert><button aria-label="Return to portrait">↻</button><h3>${escapeText(m.name)}</h3>${escapeText(m.role)}${m.previous && m.term?" · "+escapeText(m.term):""}<div class="social">${Object.entries(
   icons,
 )
   .map(
@@ -132,21 +129,28 @@ const card = (
   .join(
     "",
   )}</div><small>Dimmed profiles are unavailable</small></div></div></article>`;
+function councilPage(){
+ const previous=council.filter(m=>m.previous);
+ const current=council.filter(m=>!m.previous);
+ return `<section class="wrap page">${label("I&E Board / 2026")}${title("Council")}
+ <div class="team">${current.map(card).join("")}</div>
+ <section class="alumni"><h2>Previous Members<span>.</span></h2>
+ ${previous.length?`<div class="team">${previous.map(card).join("")}</div>`:"<p>Past council profiles will appear here as they’re added.</p>"}</section></section>`;
+}
 const pages = {
   home,
   about,
-  council: () =>
-    `<section class="wrap page">${label("I&E Board / 2026")}${title("Council")}<div class="team">${council.map(card).join("")}</div></section>`,
+  council: councilPage,
   events: () =>
     shelf +
-    `<section class="wrap"><h2>Past events<span>.</span></h2><div class="gallery">${past.map(photo).join("")}</div></section>`,
+    `<section class="wrap"><h2>Past Events<span>.</span></h2><div class="gallery">${past.map(photo).join("")}</div></section>`,
   "founders-desk": desk,
   gallery: () =>
     `<section class="wrap page">${label("On campus")}${title("Gallery")}<div class="gallery">${gallery.map(photo).join("") || "<p>New photos coming soon.</p>"}</div></section>`,
   head: () =>
-    `<section class="wrap page advisor"><img src="media/0.webp" alt="Dr. B. Premalatha"><article>${label("Faculty Advisor / Head of CIE")}<h2>Dr. B. Premalatha</h2><p>Professor of Electronics & Communication Engineering and Head of the Centre for Innovation and Entrepreneurship at CMRCET.</p><p>With over 20 years in teaching, research and academic leadership, Dr. Premalatha guides student innovators through hackathons, startup development and patent applications. Her research spans antenna systems, microwave engineering and low-power VLSI.</p><div class="actions"><a class="btn hot" href="https://cmrcet.ac.in/page/head-cie">Faculty profile ${arrow}</a><a class="btn" href="mailto:cie@cmrcet.ac.in">cie@cmrcet.ac.in</a></div></article></section>`,
+    `<section class="wrap page advisor"><img src="media/0.webp" alt="Dr. B. Premalatha"><article>${label("Faculty Advisor / Head of CIE")}<h2>Dr. B. Premalatha</h2><p>Professor of Electronics & Communication Engineering and Head of the Centre for Innovation and Entrepreneurship at CMRCET.</p><p>With over 20 years in teaching, research and academic leadership, Dr. Premalatha guides student innovators through hackathons, startup development and patent applications. Her research spans antenna systems, microwave engineering and low-power VLSI.</p><div class="actions"><a class="btn hot" href="https://cmrcet.ac.in/page/head-cie">Faculty Profile ${arrow}</a><a class="btn" href="mailto:cie@cmrcet.ac.in">cie@cmrcet.ac.in</a></div></article></section>`,
   contact:
-    () => `<section class="wrap page">${label("Contact E-Cell CMRCET")}${title("Get in touch")}<p class="lead">Have an idea, a partnership in mind or a question about an event? Reach out to the I&E board.</p>
+    () => `<section class="wrap page">${label("Contact E-Cell CMRCET")}${title("Get in Touch")}<p class="lead">Have an idea, a partnership in mind or a question about an event? Reach out to the I&E board.</p>
 <div class="rows"><a href="mailto:ecell@cmrcet.ac.in">ecell@cmrcet.ac.in ${arrow}</a><a href="https://www.linkedin.com/company/e-cell-cmrcet">LinkedIn ${arrow}</a><a href="https://www.instagram.com/explore/search/keyword/?q=ecell%20cmrcet">Instagram <small>Search E-Cell CMRCET</small>${arrow}</a></div>
 <p>CMR College of Engineering & Technology<br>Kandlakoya, Medchal Road, Hyderabad, Telangana 501401</p></section>`,
 };
@@ -187,6 +191,12 @@ function render() {
   }
   if (page === "home") {
     if (!past.length) $(".show").hidden = true;
+    $(".pause").onclick=event=>{
+      const paused=$(".strip").classList.toggle("paused");
+      event.currentTarget.setAttribute("aria-pressed",paused);
+      event.currentTarget.setAttribute("aria-label",paused?"Resume carousel":"Pause carousel");
+      event.currentTarget.textContent=paused?"▶":"Ⅱ";
+    };
     $("#register").onclick = async () => {
       const button = $("#register");
       button.disabled = true;
@@ -244,13 +254,8 @@ function motion() {
         rail.children[0].offsetWidth / 2 -
         (rail.scrollWidth - rail.children[0].offsetWidth) * t) +
       "px)";
-    document
-      .querySelectorAll(".show i")
-      .forEach(
-        (el, i) =>
-          (el.style.transform =
-            "translateY(" + (i % 2 ? 1 : -1) * clamp(s.top / h) * 45 + "vh)"),
-      );
+    const reveal=clamp(1-s.top/(h*.67));
+    $(".show h2").style.setProperty("--reveal", reveal);
   }
 }
 const dynamicPages = [
@@ -308,7 +313,7 @@ async function refresh(navigation = false, force = false) {
   else if ($("#register")) {
     $("#register").disabled = !events.length;
     $("#register").innerHTML = events.length
-      ? "Register for upcoming event " + arrow
+      ? "Register for Upcoming Event " + arrow
       : "Registration closed";
   }
 }

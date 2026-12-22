@@ -41,7 +41,7 @@ export async function workbook(
         [
           "Position",
           "Name",
-          "Role",
+          "Role","Membership","Board Term",
           "Photo",
           "LinkedIn",
           "GitHub",
@@ -50,7 +50,7 @@ export async function workbook(
         council.map((m) => [
           m.position,
           m.name,
-          m.role,
+          m.role,m.previous?"Previous":"Current",m.term,
           links(m),
           m.linkedin,
           m.github,

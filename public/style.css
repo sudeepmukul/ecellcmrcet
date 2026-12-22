@@ -1149,3 +1149,18 @@ select {
     transform: none;
   }
 }
+h1,h2,h3,.btn,.label,.down,.photo b,.cover small,.controls small,footer a[href="/admin.html"] {text-transform:capitalize}
+.strip {position:relative;justify-content:flex-start;gap:0}
+.ticker,.ticker>div {display:flex;align-items:center;flex:none;width:max-content}
+.ticker {animation:ribbon 50s linear infinite}
+.ticker>div {gap:max(24px,3vw);padding-right:max(24px,3vw)}
+.ticker b {font-weight:850}
+@keyframes ribbon {to{transform:translateX(-50%)}}
+.strip.paused .ticker {animation-play-state:paused}
+.pause {position:absolute;right:10px;border-radius:50%;background:var(--ink);color:var(--paper);width:36px;height:36px;font:700 15px Arial;box-shadow:0 0 0 6px var(--orange)}
+.show h2 {overflow:hidden;gap:.2em;line-height:1.1;font-size:min(15vw,21vh);--reveal:1}
+.show i {transform:translateY(calc((1 - var(--reveal))*105%)) rotate(calc((1 - var(--reveal))*8deg));transform-origin:left bottom}
+.show i:last-child {color:var(--orange);transform:translateY(calc((1 - var(--reveal))*-105%)) rotate(calc((1 - var(--reveal))*-8deg))}
+.alumni {border-top:1px solid #211c1830;margin-top:64px;padding-top:28px}
+@media(max-width:740px){.hero .btn{font-size:clamp(11px,2.86vw,16px);padding-inline:2%}.pause{width:32px;height:32px}}
+@media(prefers-reduced-motion:reduce){.ticker{animation:none}.ticker>div+div,.pause{display:none}.strip{overflow-x:auto}.show i{transform:none}}

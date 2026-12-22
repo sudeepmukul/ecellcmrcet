@@ -15,14 +15,14 @@ export function mediaList(tab, items, bar, button) {
   return (
     bar(tab, button(config.action, "new", "", "primary")) +
     (tab === "Council"
-      ? "<p>The first two profiles appear as large cards. Display position controls the order.</p>"
+      ? "<p>The first two current profiles appear as large cards. Display position controls the order.</p>"
       : "") +
     (items
       .map(
         (item) => `<div class="row media-row">
       ${item.images.length ? `<img src="${item.images[0]}" loading="lazy" alt="">` : '<b class="no-photo">I&E</b>'}
       <div class="media-copy"><h3>${esc(item.name || item.title)}</h3>
-      <small>${item.role ? esc(item.position + " · " + item.role) : esc([item.date, item.images.length + " photo" + (item.images.length > 1 ? "s" : "")].filter(Boolean).join(" · "))}</small></div>
+      <small>${item.role ? esc((item.previous?"Previous · "+(item.term||"")+" · ":"")+item.position + " · " + item.role) : esc([item.date, item.images.length + " photo" + (item.images.length > 1 ? "s" : "")].filter(Boolean).join(" · "))}</small></div>
       <div class="actions">${button("Edit", "edit", item.id)}${button("Remove", "deleteMedia", item.id)}</div>
     </div>`,
       )
@@ -72,6 +72,8 @@ export function mediaEditor(
         ? `
     ${field("Full name", "name", item.name, "text", 80)}
     ${field("Role", "role", item.role, "text", 100)}
+    <label>Membership<select name="membership"><option value="current">Current Member</option><option value="previous" ${item.previous?"selected":""}>Previous Member</option></select></label>
+    <label>Board Term (optional)<input name="term" maxlength="25" value="${esc(item.term)}" placeholder="2025–26"></label>
     <label>Display position<input type="number" name="position" min="1" max="9999" required value="${item.position || nextPosition}"></label>
     ${["LinkedIn", "GitHub", "Instagram"].map((label) => `<label>${label} profile (optional)<input type="url" name="${label.toLowerCase()}" placeholder="https://${label.toLowerCase()}.com/…" value="${esc(item[label.toLowerCase()])}" maxlength="500"></label>`).join("")}`
         : field(
@@ -154,7 +156,7 @@ export function mediaEditor(
     if (preparing) throw new Error("Wait for the previews to finish loading.");
     if (!portrait && !images.length)
       throw new Error("Select at least one photo.");
-    if (portrait) data.position = Number(data.position);
+    if (portrait) {data.position = Number(data.position);data.previous=data.membership==="previous";}
     input.disabled = true;
     try {
       for (const [i, image] of images.entries()) {

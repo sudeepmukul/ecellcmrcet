@@ -56,3 +56,12 @@ nav a[href="#founders-desk"] { text-transform: none; white-space: nowrap; }
   .desk-news, .desk-resources { grid-template-columns: minmax(0, 1fr); }
   .desk-heading { margin: 26px 0 22px; }
 }
+.news-filters{display:flex;gap:4px;border:1px solid #251f1c33;border-radius:32px;padding:4px}
+.news-filters button{padding:9px 17px;border-radius:30px;font-size:15px;font-weight:700}
+.news-filters [aria-pressed=true]{background:var(--ink);color:white}
+.desk-news {grid-template-columns:repeat(2,minmax(0,1fr));gap:5vw}
+.desk-news.single {grid-template-columns:1fr}
+.desk-news h3{font-size:26px;border-bottom:3px solid var(--orange);padding:15px 0}
+.desk-news a {padding:22px 0;border-bottom:1px solid #251f1c30}
+.desk-news strong{text-wrap:pretty}
+@media(max-width:740px){.desk-news{grid-template-columns:1fr}}
